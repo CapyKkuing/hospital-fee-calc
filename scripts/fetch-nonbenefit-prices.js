@@ -416,12 +416,13 @@ async function fetchPage(serviceKey, pageNo, numOfRows) {
     url.searchParams.set('numOfRows', String(numOfRows));
     // 서버가 잠깐 응답하지 않을 때(연결 실패·시간 초과·429·5xx)만 간격을 두고 다시 시도한다.
     const waits = RETRY_WAITS_MS;
-    let response;
     for (let attempt = 0; ; attempt += 1) {
+        let response;
         let failure = null;
         try {
-            response = await fetch(url, { headers: { Accept: 'application/xml' }, signal: AbortSignal.timeout(60000) });
-            if (response.ok) break;
+            response = await fetch(url, { headers: { Accept: 'application/xml' }, signal: AbortSignal.timeout(180000) });
+            // 본문을 받는 중에 끊겨도 다시 시도하도록 여기서 끝까지 읽는다.
+            if (response.ok) return await response.text();
             failure = 'API 응답 실패: HTTP ' + response.status + ' (page ' + pageNo + ')';
             if (response.status !== 429 && response.status < 500) throw new Error(failure);
         } catch (error) {
@@ -433,7 +434,6 @@ async function fetchPage(serviceKey, pageNo, numOfRows) {
         console.log('일시 오류로 다시 시도합니다 (page ' + pageNo + ', ' + (attempt + 1) + '번째 실패)');
         await new Promise(resolve => setTimeout(resolve, waits[attempt]));
     }
-    return response.text();
 }
 
 async function fetchAllItems(serviceKey, { numOfRows = 1000, maxPages = 200 } = {}) {
