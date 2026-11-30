@@ -28,3 +28,6 @@ build/
 
 # Local agent browser profile (cookies, login data)
 .codex-progress/
+
+# 월간 비교 검토용 파일
+data/nonbenefit-review/

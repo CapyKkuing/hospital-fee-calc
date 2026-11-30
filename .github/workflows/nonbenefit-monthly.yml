@@ -1,7 +1,9 @@
-# 비급여 지역별 가격 월간 갱신
-# - 매달 1일 오전 9시(KST)와 수동 실행 때 공공데이터포털(15001700) 지역별정보를 받아 비교한다.
-# - 값이 바뀌었으면 새 브랜치로 PR 만 연다. main 에 바로 넣지 않는다.
-# - 응답 형식이 예상과 다르거나 테스트가 실패하면 실패로 끝나고 아무것도 올리지 않는다.
+# 비급여 지역별 가격 월간 비교 (알림 전용)
+# - 매달 1일 오전 9시(KST)와 수동 실행 때 공공데이터포털(15001700) 지역별정보를 받아 사이트 값과 비교한다.
+# - 사이트 파일은 바꾸지 않는다. 2026-12-01 운영자 결정: 사이트는 심평원 웹 화면(전체 의료기관) 값을 유지하고,
+#   이 API(병원급 이상으로 보임) 자료는 참고 알림으로만 쓴다.
+# - 받은 자료가 지난번과 달라졌을 때만 이슈 "비급여 공식자료 월간 비교"에 댓글로 알린다.
+# - 응답 형식이 예상과 다르면 실패로 끝난다.
 # - 인증키는 저장소 Actions 비밀값 DATA_GO_KR_SERVICE_KEY 에서만 읽는다. 키·요청 주소는 출력하지 않는다.
 name: nonbenefit-monthly
 
@@ -11,15 +13,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  issues: write
 
 concurrency:
   group: nonbenefit-monthly
   cancel-in-progress: false
 
 jobs:
-  update:
+  compare:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,51 +35,42 @@ jobs:
         with:
           node-version: '22'
 
-      - name: 공식값 받기
+      - name: 공식값 받아 비교 (파일은 바꾸지 않음)
         env:
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
-        run: node scripts/fetch-nonbenefit-prices.js --apply --summary "$RUNNER_TEMP/nonbenefit-summary.md"
+        run: node scripts/fetch-nonbenefit-prices.js --summary "$RUNNER_TEMP/nonbenefit-summary.md"
 
-      - name: 바뀐 값이 있는지 확인
-        id: diff
-        run: |
-          if git diff --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "공식값이 지난번과 같아 PR 을 만들지 않습니다."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat
-          fi
+      - name: 사이트 파일이 그대로인지 확인
+        run: git diff --quiet || { echo "알림 전용인데 사이트 파일이 바뀌었습니다."; git status --short; exit 1; }
 
-      - name: 테스트
-        if: steps.diff.outputs.changed == 'true'
-        run: |
-          node tests/nonbenefit_prices.test.js
-          node tests/nonbenefit_fetch_fixture.test.js
-          node tests/test_runner.js
-          node tests/frontend_v3_pages.test.js
-          node tests/frontend_medical_items.test.js
-          node tests/open_graph_metadata.test.js
-
-      - name: 새 브랜치로 PR 열기
-        if: steps.diff.outputs.changed == 'true'
+      - name: 자료가 달라졌으면 이슈로 알림
         env:
           GH_TOKEN: ${{ github.token }}
+          TITLE: 비급여 공식자료 월간 비교
         run: |
-          branch="bot/nonbenefit-prices-$(date -u +%Y%m%d-%H%M%S)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
-          git add frontend/assets/data/nonbenefit_region_prices.json frontend/assets/js/nonbenefit_data.js \
-            frontend/assets/js/script.js frontend/disclaimer.html frontend/sitemap.xml \
-            frontend/knee-mri-cost.html frontend/abdominal-ultrasound-cost.html frontend/manual-therapy-cost.html
-          if [ -n "$(git status --porcelain --untracked-files=no | grep -v '^[AM] ' || true)" ]; then
-            echo "예상하지 못한 파일이 바뀌었습니다. PR 을 만들지 않습니다."
-            git status --short
-            exit 1
+          review="$(ls data/nonbenefit-review/nonbenefit_region_prices.*.json 2>/dev/null | tail -1 || true)"
+          if [ -z "$review" ] || [ ! -f "$RUNNER_TEMP/nonbenefit-summary.md" ]; then
+            echo "받은 자료가 사이트 값과 같습니다. 알리지 않습니다."
+            exit 0
           fi
-          git commit -m "비급여 지역별 가격 월간 갱신 ($(date -u +%Y-%m-%d))"
-          git push origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "비급여 지역별 가격 월간 갱신 ($(date -u +%Y-%m))" \
-            --body-file "$RUNNER_TEMP/nonbenefit-summary.md"
+          hash="$(node -e "const d=require('./'+process.argv[1]);console.log(require('crypto').createHash('sha256').update(JSON.stringify(d.items)).digest('hex').slice(0,16))" "$review")"
+          marker="자료 지문: $hash"
+          {
+            echo "> 알림 전용입니다. 사이트 가격은 자동으로 바뀌지 않습니다. 사이트는 심평원 웹 화면(전체 의료기관) 값을 씁니다."
+            echo "> 아래 '후' 값은 공공데이터 API(병원급 이상으로 보임) 자료라 사이트 값보다 높게 나올 수 있습니다."
+            echo
+            cat "$RUNNER_TEMP/nonbenefit-summary.md"
+            echo
+            echo "$marker"
+          } > "$RUNNER_TEMP/issue-body.md"
+          number="$(gh issue list --state open --search "in:title $TITLE" --json number,title -q "[.[] | select(.title == \"$TITLE\")][0].number // empty")"
+          if [ -z "$number" ]; then
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/issue-body.md"
+            exit 0
+          fi
+          if gh issue view "$number" --json body -q .body | grep -qF "$marker"; then
+            echo "API 자료가 지난번과 같습니다. 알리지 않습니다."
+            exit 0
+          fi
+          gh issue edit "$number" --body-file "$RUNNER_TEMP/issue-body.md"
+          gh issue comment "$number" --body "공공데이터 API 자료가 지난번과 달라졌습니다 ($(date -u +%Y-%m-%d)). 본문 표를 새 값으로 바꿨습니다. 심평원 웹 화면 값도 바뀌었는지 확인해 주세요."

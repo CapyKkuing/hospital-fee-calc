@@ -393,7 +393,9 @@ function renderSummaryMarkdown({ oldDoc, newDoc, pageResult }) {
         lines.push(...(pageResult.manualChecks.length ? pageResult.manualChecks.map(f => '- [ ] ' + f) : ['- 없음']));
         lines.push('');
     }
-    lines.push('> 이 PR 은 GitHub Actions(nonbenefit-monthly)가 만들었습니다. 사람이 숫자를 확인한 뒤 합쳐 주세요.');
+    lines.push(pageResult
+        ? '> 이 PR 은 GitHub Actions(nonbenefit-monthly)가 만들었습니다. 사람이 숫자를 확인한 뒤 합쳐 주세요.'
+        : '> GitHub Actions(nonbenefit-monthly)가 만든 비교 결과입니다. 사이트 파일은 바뀌지 않았습니다.');
     return lines.join('\n') + '\n';
 }
 
