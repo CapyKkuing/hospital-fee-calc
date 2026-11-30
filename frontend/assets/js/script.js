@@ -96,8 +96,8 @@ const DB = {
         tuberculosis: { name: "결핵 산정특례 대상자", rate: 0.00 }
     },
     NON_BENEFIT_PUBLIC_PRICE_DATA: {
-        // 지역별 자료를 못 불러왔을 때만 쓰는 전국 중간값 (건강보험심사평가원 비급여 진료비용 공개자료(2026년 공개), 2026-11-23 조회)
-        reference: "심평원 공개자료 기준 전국 중간값(참고용), 조회일 2026-11-23, 병원마다 다를 수 있음",
+        // 지역별 자료를 못 불러왔을 때만 쓰는 전국 중간값 (건강보험심사평가원 비급여진료비정보조회서비스(공공데이터포털), 2026-11-30 조회)
+        reference: "심평원 공개자료 기준 전국 중간값(참고용), 조회일 2026-11-30, 병원마다 다를 수 있음",
         defaultRegion: "national",
         regions: {
             national: { name: "전국" }
@@ -107,21 +107,21 @@ const DB = {
                 nhisCode: "MX1220000",
                 nhisName: "이학요법료/도수치료",
                 regionPrices: {
-                    national: { median: 100000, min: 0 }
+                    national: { median: 90150, min: 2000 }
                 }
             },
             IM_MR05: {
                 nhisCode: "HE1200000",
                 nhisName: "자기공명영상진단료(MRI-기본검사)/근골격계-슬관절/일반",
                 regionPrices: {
-                    national: { median: 450000, min: 100000 }
+                    national: { median: 465000, min: 120000 }
                 }
             },
             IM_MR06: {
                 nhisCode: "HE1150000",
                 nhisName: "자기공명영상진단료(MRI-기본검사)/근골격계-견관절/일반",
                 regionPrices: {
-                    national: { median: 450000, min: 100000 }
+                    national: { median: 470000, min: 120000 }
                 }
             }
         }
