@@ -59,7 +59,7 @@ function sampleItems() {
         assert.throws(() => lib.collectTargetItems(items, targets), /응답 필드가 예상과 다릅니다/);
     });
 
-    // 2026-12-01 첫 실행: 실제 응답에서 EB4140000 의 광주(Kw)·세종(Sejong) 등 지역 필드가 통째로 빠져 있었다.
+    // 2026-12-01 첫 실행: 실제 응답에서 EB4140000 의 광주(Kw)·세종(Sj) 등 지역 필드가 통째로 빠져 있었다.
     const dropRegion = (xml, code, suffix) => xml.replace(new RegExp(`(<item><npayCd>${code}</npayCd>[\\s\\S]*?</item>)`), item =>
         item.replace(new RegExp(`<(prcMin|prcMax|prcAvg|middAvg)${suffix}>[^<]*</\\1${suffix}>`, 'g'), ''));
 
@@ -120,9 +120,9 @@ function sampleItems() {
 
     await test('지역 접미사 17개가 공식 출력결과 표와 같다', () => {
         // data.go.kr 15001700 > 비급여진료비용지역별정보 출력결과 표(2026-11-30 확인)의 접미사
-        const official = ['Sl', 'Ps', 'Ich', 'Tg', 'Kw', 'Dj', 'Usn', 'Kyg', 'Kaw', 'Ccbk', 'Ccn', 'Clb', 'Cln', 'Ksb', 'Ksn', 'Chj', 'Sejong'];
+        const official = ['Sl', 'Ps', 'Ich', 'Tg', 'Kw', 'Dj', 'Usn', 'Kyg', 'Kaw', 'Ccb', 'Ccn', 'Clb', 'Cln', 'Ksb', 'Ksn', 'Chj', 'Sj'];
         assert.deepStrictEqual(lib.REGIONS.map(r => r.apiSuffix).sort(), [...official].sort());
-        const names = { Sl: '서울', Ps: '부산', Ich: '인천', Tg: '대구', Kw: '광주', Dj: '대전', Usn: '울산', Kyg: '경기', Kaw: '강원', Ccbk: '충북', Ccn: '충남', Clb: '전북', Cln: '전남', Ksb: '경북', Ksn: '경남', Chj: '제주', Sejong: '세종' };
+        const names = { Sl: '서울', Ps: '부산', Ich: '인천', Tg: '대구', Kw: '광주', Dj: '대전', Usn: '울산', Kyg: '경기', Kaw: '강원', Ccb: '충북', Ccn: '충남', Clb: '전북', Cln: '전남', Ksb: '경북', Ksn: '경남', Chj: '제주', Sj: '세종' };
         for (const r of lib.REGIONS) assert.strictEqual(r.name, names[r.apiSuffix], r.apiSuffix);
         assert.strictEqual(lib.requiredFields().length, 7 + 17 * 4);
     });
