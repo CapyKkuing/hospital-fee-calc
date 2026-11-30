@@ -59,6 +59,74 @@ function sampleItems() {
         assert.throws(() => lib.collectTargetItems(items, targets), /응답 필드가 예상과 다릅니다/);
     });
 
+    // 2026-12-01 첫 실행: 실제 응답에서 EB4140000 의 광주(Kw)·세종(Sejong) 등 지역 필드가 통째로 빠져 있었다.
+    const dropRegion = (xml, code, suffix) => xml.replace(new RegExp(`(<item><npayCd>${code}</npayCd>[\\s\\S]*?</item>)`), item =>
+        item.replace(new RegExp(`<(prcMin|prcMax|prcAvg|middAvg)${suffix}>[^<]*</\\1${suffix}>`, 'g'), ''));
+
+    await test('한 지역의 4개 필드가 통째로 없으면 그 지역만 "자료 없음"으로 비운다', () => {
+        const xml = dropRegion(dropRegion(fixture('nonbenefit-region-sample.xml'), 'HE1200000', 'Kw'), 'HE1200000', 'Chj');
+        const { items } = lib.parseRegionalStatsXml(xml);
+        const result = lib.collectTargetItems(items, targets);
+        assert.strictEqual(result.HE1200000.regions['24'], undefined);
+        assert.strictEqual(result.HE1200000.regions['39'], undefined);
+        assert.deepStrictEqual(result.HE1200000.missingRegions, { 24: '광주', 29: '세종', 39: '제주' });
+        assert.strictEqual(Object.keys(result.HE1200000.regions).length, 14);
+        assert(result.MX1220000.regions['24'], '다른 코드의 광주 값은 그대로');
+    });
+
+    await test('대상이 아닌 코드는 필드가 빠져도 전체를 멈추지 않는다', () => {
+        const xml = fixture('nonbenefit-region-sample.xml').replace(/(<item><npayCd>ZZ9990000<\/npayCd>[\s\S]*?)<prcMinAll>[^<]*<\/prcMinAll>/, '$1');
+        const { items } = lib.parseRegionalStatsXml(xml);
+        assert.deepStrictEqual(Object.keys(lib.collectTargetItems(items, targets)).sort(), ['EB4410000', 'HE1200000', 'MX1220000']);
+    });
+
+    await test('한 지역의 4개 중 일부만 없으면 실패한다', () => {
+        const xml = fixture('nonbenefit-region-sample.xml').replace(/<prcAvgKw>[^<]*<\/prcAvgKw>/, '');
+        const { items } = lib.parseRegionalStatsXml(xml);
+        assert.throws(() => lib.collectTargetItems(items, targets), /지역 필드 일부만 있음 광주\(prcAvgKw\)/);
+    });
+
+    await test('전체(All) 필드가 없으면 실패한다', () => {
+        const xml = fixture('nonbenefit-region-sample.xml').replace(/<middAvgAll>[^<]*<\/middAvgAll>/, '');
+        const { items } = lib.parseRegionalStatsXml(xml);
+        assert.throws(() => lib.collectTargetItems(items, targets), /없는 기본 필드 middAvgAll/);
+    });
+
+    await test('모르는 지역 접미사 필드가 있으면 실패하고 이름을 알려 준다', () => {
+        const xml = dropRegion(fixture('nonbenefit-region-sample.xml'), 'HE1200000', 'Kw')
+            .replace('<item><npayCd>HE1200000</npayCd>', '<item><npayCd>HE1200000</npayCd><prcMinJngj>1</prcMinJngj>');
+        const { items } = lib.parseRegionalStatsXml(xml);
+        assert.throws(() => lib.collectTargetItems(items, targets), /모르는 지역 금액 필드가 있습니다\(HE1200000\): prcMinJngj \/ 대신 빠진 지역: 광주/);
+    });
+
+    await test('지난번에 값이 있던 지역이 비면 PR 맨 위 경고 + 페이지 표에 "자료 없음" 줄', () => {
+        const xml = dropRegion(fixture('nonbenefit-region-sample.xml'), 'HE1200000', 'Kw');
+        const { items } = lib.parseRegionalStatsXml(xml);
+        const fresh = lib.collectTargetItems(items, targets);
+        const oldDoc = { source: lib.API_SOURCE, fetchedAt: '2026-11-01', items: { HE1200000: { name: '슬관절 MRI(일반)', regions: { 11: { name: '서울', median: 1 }, 24: { name: '광주', median: 1 } } } } };
+        const newDoc = { source: lib.API_SOURCE, fetchedAt: '2026-12-01', items: { HE1200000: fresh.HE1200000 } };
+        assert.deepStrictEqual(lib.lostRegions(oldDoc, newDoc), ['HE1200000 광주']);
+        const md = lib.renderSummaryMarkdown({ oldDoc, newDoc, pageResult: null });
+        const warnAt = md.indexOf('지난번에 값이 있던 지역이 이번 응답에서 비었습니다');
+        assert(warnAt > 0 && warnAt < md.indexOf('| 항목 |'), '경고는 표보다 위');
+        assert(md.includes('### 이번 응답에서 자료가 없는 지역'));
+        assert(md.includes('- HE1200000: 광주, 세종'));
+        const twoItems = { ...newDoc, items: { HE1200000: fresh.HE1200000, X: { regions: { 11: {} } } } };
+        assert(lib.renderSummaryMarkdown({ oldDoc, newDoc: twoItems, pageResult: null }).includes('모든 항목에서 자료가 없는 지역:** 광주, 세종'));
+        const block = pages.renderPriceBlock(newDoc, pages.PAGES.find(p => p.code === 'HE1200000'));
+        assert(block.includes('<tr><td>광주</td><td>자료 없음</td><td>-</td></tr>'));
+        assert(block.includes('<tr><td>세종</td><td>자료 없음</td><td>-</td></tr>'));
+    });
+
+    await test('지역 접미사 17개가 공식 출력결과 표와 같다', () => {
+        // data.go.kr 15001700 > 비급여진료비용지역별정보 출력결과 표(2026-11-30 확인)의 접미사
+        const official = ['Sl', 'Ps', 'Ich', 'Tg', 'Kw', 'Dj', 'Usn', 'Kyg', 'Kaw', 'Ccbk', 'Ccn', 'Clb', 'Cln', 'Ksb', 'Ksn', 'Chj', 'Sejong'];
+        assert.deepStrictEqual(lib.REGIONS.map(r => r.apiSuffix).sort(), [...official].sort());
+        const names = { Sl: '서울', Ps: '부산', Ich: '인천', Tg: '대구', Kw: '광주', Dj: '대전', Usn: '울산', Kyg: '경기', Kaw: '강원', Ccbk: '충북', Ccn: '충남', Clb: '전북', Cln: '전남', Ksb: '경북', Ksn: '경남', Chj: '제주', Sejong: '세종' };
+        for (const r of lib.REGIONS) assert.strictEqual(r.name, names[r.apiSuffix], r.apiSuffix);
+        assert.strictEqual(lib.requiredFields().length, 7 + 17 * 4);
+    });
+
     await test('금액이 숫자가 아니면 실패한다', () => {
         const broken = fixture('nonbenefit-region-sample.xml').replace(/<prcMaxSl>[^<]*<\/prcMaxSl>/, '<prcMaxSl>abc</prcMaxSl>');
         const { items } = lib.parseRegionalStatsXml(broken);

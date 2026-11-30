@@ -166,26 +166,55 @@ function assertHeaderOk(header) {
     if (header.resultCode !== '00') throw new Error('API 오류 코드 ' + header.resultCode + ': ' + (header.resultMsg || ''));
 }
 
-/** 대상 항목 1개에 꼭 있어야 하는 필드 */
+const PRICE_PREFIXES = ['prcMin', 'prcMax', 'prcAvg', 'middAvg'];
+const BASE_FIELDS = ['npayCd', 'npayKorNm', 'stdDate', 'prcMinAll', 'prcMaxAll', 'prcAvgAll', 'middAvgAll'];
+
+/** 응답 항목의 필드 전체 목록(공식 화면의 출력결과 표 기준) */
 function requiredFields() {
-    const list = ['npayCd', 'npayKorNm', 'stdDate', 'prcMinAll', 'prcMaxAll', 'prcAvgAll', 'middAvgAll'];
+    const list = [...BASE_FIELDS];
     for (const region of REGIONS) {
-        for (const prefix of ['prcMin', 'prcMax', 'prcAvg', 'middAvg']) list.push(prefix + region.apiSuffix);
+        for (const prefix of PRICE_PREFIXES) list.push(prefix + region.apiSuffix);
     }
     return list;
 }
 
-/** 필드가 빠졌거나 숫자가 아니면 오류 */
+/**
+ * 대상 항목 1개의 필드를 검사한다.
+ * - 기본 필드(코드·이름·적용시작일·전체 4개)가 없으면 실패
+ * - 한 지역의 4개 필드가 통째로 없으면 "그 지역 자료 없음" (absentRegions 로 돌려줌)
+ * - 한 지역의 4개 중 일부만 없으면 실패
+ * - 표에 없는 지역 금액 필드(예: 새 지역 접미사)가 있으면 실패: 지역 이름이 바뀐 것일 수 있어 조용히 버리지 않는다
+ * - 금액이 숫자가 아니면 실패
+ */
 function validateApiFields(fields) {
-    const missing = requiredFields().filter(name => !(name in fields));
-    if (missing.length) {
-        throw new Error('응답 필드가 예상과 다릅니다(' + (fields.npayCd || '코드 없음') + '): 없는 필드 ' + missing.slice(0, 8).join(', ') + (missing.length > 8 ? ' 외 ' + (missing.length - 8) + '개' : ''));
+    const code = fields.npayCd || '코드 없음';
+    const missingBase = BASE_FIELDS.filter(name => !(name in fields));
+    if (missingBase.length) throw new Error('응답 필드가 예상과 다릅니다(' + code + '): 없는 기본 필드 ' + missingBase.join(', '));
+
+    const absentRegions = [];
+    const partial = [];
+    for (const region of REGIONS) {
+        const names = PRICE_PREFIXES.map(prefix => prefix + region.apiSuffix);
+        const present = names.filter(name => name in fields);
+        if (present.length === 0) absentRegions.push(region.key);
+        else if (present.length < names.length) partial.push(region.name + '(' + names.filter(name => !(name in fields)).join(', ') + ')');
     }
+    if (partial.length) throw new Error('응답 필드가 예상과 다릅니다(' + code + '): 지역 필드 일부만 있음 ' + partial.join(' / '));
+
+    const known = new Set(requiredFields());
+    const unknown = Object.keys(fields).filter(name => /^(prcMin|prcMax|prcAvg|middAvg)/.test(name) && !known.has(name));
+    if (unknown.length) {
+        throw new Error('응답에 모르는 지역 금액 필드가 있습니다(' + code + '): ' + unknown.join(', ')
+            + (absentRegions.length ? ' / 대신 빠진 지역: ' + absentRegions.map(key => REGIONS.find(r => r.key === key).name).join(', ') : '')
+            + '. 지역 접미사 표(REGIONS)를 확인하세요.');
+    }
+
     const badNumbers = requiredFields()
-        .filter(name => /^(prc|midd)/.test(name))
+        .filter(name => /^(prc|midd)/.test(name) && name in fields)
         .filter(name => fields[name] !== '' && toAmount(fields[name]) === null);
-    if (badNumbers.length) throw new Error('숫자가 아닌 금액 필드(' + fields.npayCd + '): ' + badNumbers.slice(0, 8).join(', '));
-    if (!/^\d{8}$/.test(fields.stdDate)) throw new Error('stdDate 형식이 예상과 다릅니다(' + fields.npayCd + '): ' + fields.stdDate);
+    if (badNumbers.length) throw new Error('숫자가 아닌 금액 필드(' + code + '): ' + badNumbers.slice(0, 8).join(', '));
+    if (!/^\d{8}$/.test(fields.stdDate)) throw new Error('stdDate 형식이 예상과 다릅니다(' + code + '): ' + fields.stdDate);
+    return { absentRegions };
 }
 
 /** 최소 ≤ 평균·중간 ≤ 최대 인지 확인 */
@@ -209,10 +238,12 @@ function isEmptyRegion(raw) {
 function convertApiItem(fields, fallbackName) {
     if (!fields.npayCd) throw new Error('응답에 npayCd 필드가 없습니다. API 응답 형식을 확인하세요.');
     const regions = {};
+    const missingRegions = {};
     for (const region of REGIONS) {
         const s = region.apiSuffix;
         const raw = { min: fields['prcMin' + s], max: fields['prcMax' + s], avg: fields['prcAvg' + s], median: fields['middAvg' + s] };
-        if (isEmptyRegion(raw)) continue;
+        // 필드가 통째로 없거나(응답에서 빠짐) 0 으로만 채워진 지역 = 자료 없음
+        if (isEmptyRegion(raw)) { missingRegions[region.key] = region.name; continue; }
         const stats = buildStats({ name: region.name, ...raw });
         if (stats) {
             assertStatsConsistent(fields.npayCd, region.key, stats);
@@ -221,11 +252,14 @@ function convertApiItem(fields, fallbackName) {
     }
     const nationalRaw = { min: fields.prcMinAll, max: fields.prcMaxAll, avg: fields.prcAvgAll, median: fields.middAvgAll };
     const national = isEmptyRegion(nationalRaw) ? null : buildStats({ name: '전국', ...nationalRaw });
+    if (!national) throw new Error(fields.npayCd + ': 전국(All) 값이 비어 있습니다. 응답을 확인하세요.');
     if (national) assertStatsConsistent(fields.npayCd, 'national', national);
     // officialName 은 코드 표의 publicName 과 같아야 한다(테스트가 확인).
     const item = { name: fields.npayKorNm || fallbackName, officialName: fallbackName, regions };
     if (fields.stdDate) item.effectiveFrom = fields.stdDate;
     if (national) item.national = national;
+    // 자료가 없는 지역(키 → 이름). 안내 페이지 표에 "자료 없음" 줄로 남긴다.
+    if (Object.keys(missingRegions).length) item.missingRegions = missingRegions;
     return item;
 }
 
@@ -236,6 +270,7 @@ function convertApiItem(fields, fallbackName) {
 function collectTargetItems(apiItems, targets) {
     const latest = {};
     for (const fields of apiItems) {
+        // 수집 대상이 아닌 코드는 형식이 달라도 검사하지 않는다.
         if (!targets.has(fields.npayCd)) continue;
         validateApiFields(fields);
         const prev = latest[fields.npayCd];
@@ -275,12 +310,37 @@ function sameItems(oldDoc, newDoc) {
     return JSON.stringify((oldDoc && oldDoc.items) || {}) === JSON.stringify(newDoc.items) && oldDoc.source === newDoc.source;
 }
 
+/** 지난 자료에 있던 지역 중 이번에 빈 지역 ("코드 지역명" 목록) */
+function lostRegions(oldDoc, newDoc) {
+    const out = [];
+    for (const [code, before] of Object.entries((oldDoc && oldDoc.items) || {})) {
+        const after = (newDoc.items || {})[code];
+        if (!after) continue;
+        for (const [key, row] of Object.entries(before.regions || {})) {
+            if (!(after.regions || {})[key]) out.push(code + ' ' + row.name);
+        }
+    }
+    return out;
+}
+
 /** 사람이 꼭 봐야 할 경고 (PR 본문 맨 위) */
 function sourceWarnings(oldDoc, newDoc, now = new Date()) {
     const lines = [];
     if (oldDoc.source !== newDoc.source) {
         lines.push('> **⚠️ 자료 출처가 바뀌었습니다.** 이전: ' + oldDoc.source + ' / 이번: ' + newDoc.source + '.');
         lines.push('> 두 자료의 대상 기관 범위(예: API 는 병원급 이상)와 기준 시점이 다를 수 있습니다. 합치기 전에 사람이 숫자를 심평원 화면과 비교해 주세요.');
+        lines.push('');
+    }
+    const allItems = Object.values(newDoc.items || {});
+    const everywhereAbsent = REGIONS.filter(region => allItems.length > 1 && allItems.every(item => !(item.regions || {})[region.key]));
+    if (everywhereAbsent.length) {
+        lines.push('> **⚠️ 모든 항목에서 자료가 없는 지역:** ' + everywhereAbsent.map(r => r.name).join(', ')
+            + '. 심평원이 지역을 합쳐 제공하는지(예: 심평원 웹의 "전남광주") 확인해 주세요. 합쳐진 값이 다른 지역 이름으로 들어 있을 수 있습니다.');
+        lines.push('');
+    }
+    const lost = lostRegions(oldDoc, newDoc);
+    if (lost.length) {
+        lines.push('> **⚠️ 지난번에 값이 있던 지역이 이번 응답에서 비었습니다:** ' + lost.join(', ') + '. 안내 페이지 표에는 "자료 없음"으로 남깁니다. 심평원 화면에서 확인해 주세요.');
         lines.push('');
     }
     const cutoff = String(now.getUTCFullYear() - 2) + String(now.getUTCMonth() + 1).padStart(2, '0') + '01';
@@ -319,6 +379,12 @@ function renderSummaryMarkdown({ oldDoc, newDoc, pageResult }) {
         lines.push(`| ${name} | ${code} | ${after.effectiveFrom || '-'} | ${seoul} | ${nat} | ${changed} |`);
     }
     lines.push('');
+    const absent = Object.entries(newDoc.items).filter(([, item]) => item.missingRegions).map(([code, item]) => `- ${code}: ${Object.values(item.missingRegions).join(', ')}`);
+    if (absent.length) {
+        lines.push('### 이번 응답에서 자료가 없는 지역 (비워 둠)');
+        lines.push(...absent);
+        lines.push('');
+    }
     if (pageResult) {
         lines.push('### 자동으로 같이 바뀐 파일');
         lines.push(...(pageResult.changedFiles.length ? pageResult.changedFiles.map(f => '- ' + f) : ['- 없음']));
@@ -458,6 +524,7 @@ module.exports = {
     sameItems,
     renderSummaryMarkdown,
     sourceWarnings,
+    lostRegions,
     readServiceKey,
     fetchAllItems
 };

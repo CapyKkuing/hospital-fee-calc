@@ -100,8 +100,14 @@ function renderPriceBlock(doc, page, indent = '                ') {
     const withCount = rows.length > 0 && rows.every(r => Number.isFinite(r.count));
     const head = '<thead><tr><th scope="col">지역</th><th scope="col">중간값</th><th scope="col">범위(최저~최고)</th>'
         + (withCount ? '<th scope="col">가격 제출 기관 수</th>' : '') + '</tr></thead>';
-    const body = rows.map(r => `${indent}            <tr><td>${escapeHtml(r.name)}</td><td>${won(r.median)}</td><td>${won(r.min)}~${won(r.max)}</td>`
-        + (withCount ? `<td>${r.count}곳</td>` : '') + '</tr>').join('\n');
+    const priceRows = rows.map(r => `${indent}            <tr><td>${escapeHtml(r.name)}</td><td>${won(r.median)}</td><td>${won(r.min)}~${won(r.max)}</td>`
+        + (withCount ? `<td>${r.count}곳</td>` : '') + '</tr>');
+    // 이번 응답에서 자료가 없는 지역은 줄을 지우지 않고 "자료 없음"으로 남긴다.
+    const emptyRows = Object.entries(item.missingRegions || {})
+        .filter(([key]) => !item.regions[key])
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([, name]) => `${indent}            <tr><td>${escapeHtml(name)}</td><td>자료 없음</td><td>-</td>` + (withCount ? '<td>-</td>' : '') + '</tr>');
+    const body = [...priceRows, ...emptyRows].join('\n');
     const merged = rows.some(r => r.name.includes('합산')) ? ' 심평원 공개 화면은 광주와 전남을 합산해 제공합니다.' : '';
     const std = item.effectiveFrom ? `, 적용시작일 ${koreanDate(item.effectiveFrom)}` : '';
     const note = `출처: ${escapeHtml(doc.source)}, ${escapeHtml(page.label)}(${page.code})${std}, ${koreanDate(doc.fetchedAt)} 조회.`
