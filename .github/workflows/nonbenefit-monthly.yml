@@ -1,0 +1,83 @@
+# 비급여 지역별 가격 월간 갱신
+# - 매달 1일 오전 9시(KST)와 수동 실행 때 공공데이터포털(15001700) 지역별정보를 받아 비교한다.
+# - 값이 바뀌었으면 새 브랜치로 PR 만 연다. main 에 바로 넣지 않는다.
+# - 응답 형식이 예상과 다르거나 테스트가 실패하면 실패로 끝나고 아무것도 올리지 않는다.
+# - 인증키는 저장소 Actions 비밀값 DATA_GO_KR_SERVICE_KEY 에서만 읽는다. 키·요청 주소는 출력하지 않는다.
+name: nonbenefit-monthly
+
+on:
+  schedule:
+    - cron: '0 0 1 * *' # 매달 1일 00:00 UTC = 09:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: nonbenefit-monthly
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Node 준비
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 공식값 받기
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+        run: node scripts/fetch-nonbenefit-prices.js --apply --summary "$RUNNER_TEMP/nonbenefit-summary.md"
+
+      - name: 바뀐 값이 있는지 확인
+        id: diff
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "공식값이 지난번과 같아 PR 을 만들지 않습니다."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat
+          fi
+
+      - name: 테스트
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          node tests/nonbenefit_prices.test.js
+          node tests/nonbenefit_fetch_fixture.test.js
+          node tests/test_runner.js
+          node tests/frontend_v3_pages.test.js
+          node tests/frontend_medical_items.test.js
+          node tests/open_graph_metadata.test.js
+
+      - name: 새 브랜치로 PR 열기
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="bot/nonbenefit-prices-$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add frontend/assets/data/nonbenefit_region_prices.json frontend/assets/js/nonbenefit_data.js \
+            frontend/assets/js/script.js frontend/disclaimer.html frontend/sitemap.xml \
+            frontend/knee-mri-cost.html frontend/abdominal-ultrasound-cost.html frontend/manual-therapy-cost.html
+          if [ -n "$(git status --porcelain --untracked-files=no | grep -v '^[AM] ' || true)" ]; then
+            echo "예상하지 못한 파일이 바뀌었습니다. PR 을 만들지 않습니다."
+            git status --short
+            exit 1
+          fi
+          git commit -m "비급여 지역별 가격 월간 갱신 ($(date -u +%Y-%m-%d))"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "비급여 지역별 가격 월간 갱신 ($(date -u +%Y-%m))" \
+            --body-file "$RUNNER_TEMP/nonbenefit-summary.md"

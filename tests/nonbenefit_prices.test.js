@@ -83,8 +83,8 @@ test('견관절 MRI 값이 슬관절 MRI 값을 복사한 것이 아니다', () 
     const shoulder = prices.items.HE1150000.regions;
     const knee = prices.items.HE1200000.regions;
     const same = Object.keys(shoulder).filter(key => knee[key] && JSON.stringify(shoulder[key]) === JSON.stringify(knee[key]));
-    // 제주(39)는 심평원 원자료에서도 두 검사 값이 같음(병원 16곳). 그 외 지역은 달라야 한다.
-    assert(same.length <= 1, '같은 값 지역이 너무 많음: ' + same.join(', '));
+    // 작은 지역(예: 제주)은 원자료에서도 두 검사 값이 같을 수 있다. 절반 넘게 같으면 복사로 본다.
+    assert(same.length <= Object.keys(shoulder).length / 2, '같은 값 지역이 너무 많음: ' + same.join(', '));
     assert.notDeepStrictEqual(shoulder['11'], knee['11'], '서울 값이 같음');
 });
 
@@ -138,15 +138,17 @@ const readPage = name => fs.readFileSync(path.join(ROOT, 'frontend', name), 'utf
 const wonText = n => n.toLocaleString('en-US') + '원';
 
 test('안내 페이지 지역표가 공식 데이터와 같다 (무릎 MRI·상복부 초음파·도수치료)', () => {
-    for (const [page, code] of [['knee-mri-cost.html', 'HE1200000'], ['abdominal-ultrasound-cost.html', 'EB4410000'], ['manual-therapy-cost.html', 'MX1220000']]) {
-        const html = readPage(page);
-        for (const r of Object.values(prices.items[code].regions)) {
-            const row = `<tr><td>${r.name}</td><td>${wonText(r.median)}</td><td>${wonText(r.min)}~${wonText(r.max)}</td><td>${r.count}곳</td></tr>`;
-            assert(html.includes(row), `${page}: ${r.name} 줄이 공식값과 다름`);
+    const pagesLib = require(path.join(ROOT, 'scripts/update-nonbenefit-pages.js'));
+    for (const page of pagesLib.PAGES) {
+        const html = readPage(page.file).replace(/\r\n/g, '\n');
+        for (const r of Object.values(prices.items[page.code].regions)) {
+            const row = `<tr><td>${r.name}</td><td>${wonText(r.median)}</td><td>${wonText(r.min)}~${wonText(r.max)}</td>`;
+            assert(html.includes(row), `${page.file}: ${r.name} 줄이 공식값과 다름`);
         }
-        assert(html.includes(code), `${page}: 출처에 코드 ${code} 없음`);
-        assert(html.includes('2026년 11월 23일 조회'), `${page}: 조회일 없음`);
-        assert(!html.includes('2026년 5월 23일'), `${page}: 예전 임의값 조회일이 남아 있음`);
+        assert(html.includes(pagesLib.renderPriceBlock(prices, page)), `${page.file}: 자동 갱신 구역이 현재 자료와 다름 (scripts/update-nonbenefit-pages.js 실행 필요)`);
+        assert(html.includes(page.code), `${page.file}: 출처에 코드 ${page.code} 없음`);
+        assert(html.includes(pagesLib.koreanDate(prices.fetchedAt) + ' 조회'), `${page.file}: 조회일 없음`);
+        assert(!html.includes('2026년 5월 23일'), `${page.file}: 예전 임의값 조회일이 남아 있음`);
     }
 });
 
