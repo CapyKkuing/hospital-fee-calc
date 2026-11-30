@@ -407,19 +407,32 @@ function readServiceKey() {
     return raw;
 }
 
+const RETRY_WAITS_MS = [5000, 15000, 30000, 60000];
+
 async function fetchPage(serviceKey, pageNo, numOfRows) {
     const url = new URL(API_BASE + '/' + API_OPERATION);
     url.searchParams.set('ServiceKey', serviceKey);
     url.searchParams.set('pageNo', String(pageNo));
     url.searchParams.set('numOfRows', String(numOfRows));
+    // 서버가 잠깐 응답하지 않을 때(연결 실패·시간 초과·429·5xx)만 간격을 두고 다시 시도한다.
+    const waits = RETRY_WAITS_MS;
     let response;
-    try {
-        response = await fetch(url, { headers: { Accept: 'application/xml' } });
-    } catch (error) {
-        // 네트워크 오류 메시지에 주소(=인증키)가 섞이지 않도록 원문을 버린다.
-        throw new Error('API 연결 실패 (page ' + pageNo + ')');
+    for (let attempt = 0; ; attempt += 1) {
+        let failure = null;
+        try {
+            response = await fetch(url, { headers: { Accept: 'application/xml' }, signal: AbortSignal.timeout(60000) });
+            if (response.ok) break;
+            failure = 'API 응답 실패: HTTP ' + response.status + ' (page ' + pageNo + ')';
+            if (response.status !== 429 && response.status < 500) throw new Error(failure);
+        } catch (error) {
+            if (failure && error.message === failure) throw error;
+            // 네트워크 오류 메시지에 주소(=인증키)가 섞이지 않도록 원문을 버린다.
+            failure = 'API 연결 실패 (page ' + pageNo + ')';
+        }
+        if (attempt >= waits.length) throw new Error(failure + ' / ' + (waits.length + 1) + '번 시도');
+        console.log('일시 오류로 다시 시도합니다 (page ' + pageNo + ', ' + (attempt + 1) + '번째 실패)');
+        await new Promise(resolve => setTimeout(resolve, waits[attempt]));
     }
-    if (!response.ok) throw new Error('API 응답 실패: HTTP ' + response.status + ' (page ' + pageNo + ')');
     return response.text();
 }
 
