@@ -1,10 +1,18 @@
 (function (root) {
     const STORAGE_KEY = 'medicost-consent-v3';
     const VISITOR_ID_KEY = 'medicost-anonymous-visitor-v1';
+    // 운영자 본인 브라우저 표시. '1' 이면 방문 집계(/api/visit-log)를 보내지 않는다.
+    const OWNER_EXCLUDE_KEY = 'medicost-owner-exclude-v1';
+    const OWNER_PARAM = 'owner';
+    const OWNER_MESSAGES = Object.freeze({
+        exclude: '이 브라우저는 방문 집계에서 제외됩니다.',
+        include: '이 브라우저를 다시 방문 집계에 포함합니다.'
+    });
     const GA_MEASUREMENT_ID = 'G-YCKQ2W2BWT';
     const DEFAULT_CONSENT = Object.freeze({ enhancedFeatures: false, analytics: false, updatedAt: null });
     let visitLogged = false;
     let lastFocusedElement = null;
+    let pendingOwnerMessage = '';
 
     function isValidConsent(value) {
         return Boolean(
@@ -110,8 +118,72 @@
         visitLogged = false;
     }
 
+    // localStorage 를 쓸 수 없는 환경(차단·사생활 보호 모드)에서도 오류 없이 지나가도록 감싼다.
+    function safeStorageGet(key) {
+        try { return root.localStorage ? root.localStorage.getItem(key) : null; } catch (error) { return null; }
+    }
+
+    function safeStorageSet(key, value) {
+        try { if (root.localStorage) root.localStorage.setItem(key, value); return true; } catch (error) { return false; }
+    }
+
+    function safeStorageRemove(key) {
+        try { if (root.localStorage) root.localStorage.removeItem(key); } catch (error) { /* 무시 */ }
+    }
+
+    function isOwnerExcluded() {
+        return safeStorageGet(OWNER_EXCLUDE_KEY) === '1';
+    }
+
+    /**
+     * 주소의 ?owner=exclude / ?owner=include 를 처리한다.
+     * 동의 적용(applyConsent → sendAnonymousVisit)보다 먼저 불러야 그 방문부터 집계에서 빠진다.
+     * 처리 후 주소에서 owner 파라미터만 지운다(다른 파라미터·해시는 유지).
+     * @returns {'exclude'|'include'|''}
+     */
+    function applyOwnerParam() {
+        let url;
+        try {
+            if (!root.location || typeof root.URL !== 'function') return '';
+            url = new root.URL(root.location.href);
+        } catch (error) {
+            return '';
+        }
+        const value = (url.searchParams.get(OWNER_PARAM) || '').toLowerCase();
+        if (value !== 'exclude' && value !== 'include') return '';
+        if (value === 'exclude') safeStorageSet(OWNER_EXCLUDE_KEY, '1');
+        else safeStorageRemove(OWNER_EXCLUDE_KEY);
+        url.searchParams.delete(OWNER_PARAM);
+        try {
+            if (root.history && typeof root.history.replaceState === 'function') {
+                root.history.replaceState(root.history.state, '', url.pathname + url.search + url.hash);
+            }
+        } catch (error) { /* 주소 정리 실패는 무시 */ }
+        pendingOwnerMessage = OWNER_MESSAGES[value];
+        return value;
+    }
+
+    /** 켜짐/꺼짐을 잠깐 알려 준다(동의 창 상태 문구와 같은 글자 모양, 4초 뒤 사라짐). */
+    function showOwnerNotice(message) {
+        if (!message || !root.document || !root.document.body) return;
+        const notice = root.document.createElement('p');
+        notice.className = 'consent-status owner-visit-notice';
+        notice.setAttribute('role', 'status');
+        notice.setAttribute('aria-live', 'polite');
+        notice.textContent = message;
+        Object.assign(notice.style, {
+            position: 'fixed', left: '50%', bottom: '16px', transform: 'translateX(-50%)', zIndex: '1000',
+            margin: '0', padding: '8px 14px', maxWidth: 'calc(100% - 32px)', minHeight: '0',
+            background: '#ffffff', border: '1px solid #cfe3dd', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)'
+        });
+        root.document.body.appendChild(notice);
+        root.setTimeout(() => notice.remove(), 4000);
+    }
+
     function sendAnonymousVisit() {
         if (visitLogged || typeof root.fetch !== 'function') return;
+        // 운영자 본인 브라우저는 보내지 않고, 브라우저 ID 도 새로 만들지 않는다.
+        if (isOwnerExcluded()) return;
         const browserId = readOrCreateBrowserId();
         if (!browserId) return;
         visitLogged = true;
@@ -171,6 +243,10 @@
     }
 
     function initConsentUi() {
+        if (pendingOwnerMessage) {
+            showOwnerNotice(pendingOwnerMessage);
+            pendingOwnerMessage = '';
+        }
         if (root.lucide) root.lucide.createIcons({ attrs: { 'stroke-width': 1.8 } });
         const banner = root.document.getElementById('consent-banner');
         const raw = root.localStorage.getItem(STORAGE_KEY);
@@ -259,6 +335,9 @@
     const api = {
         STORAGE_KEY,
         VISITOR_ID_KEY,
+        OWNER_EXCLUDE_KEY,
+        isOwnerExcluded,
+        applyOwnerParam,
         parseConsent,
         canLoadAnalytics,
         canUseEnhancedFeatures,
@@ -270,6 +349,8 @@
     root.MEDICostConsent = api;
 
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
+    // 동의 적용보다 먼저: ?owner=exclude 로 연 그 방문부터 집계에서 뺀다.
+    applyOwnerParam();
     if (root.document) {
         if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', initConsentUi, { once: true });
         else initConsentUi();
