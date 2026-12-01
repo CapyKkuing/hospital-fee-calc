@@ -3,22 +3,22 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>입원비 계산기 | MEDICost 예상 본인부담금</title>
-    <meta name="description" content="입원일수, 병실 종류, 병원급, 보험 조건을 기준으로 입원비와 예상 본인부담금 범위를 확인하는 무료 계산기입니다.">
+    <title>입원비 계산기 | 2박 3일·대학병원 입원비 본인부담 정리 | MEDICost</title>
+    <meta name="description" content="입원비 계산기로 입원일수, 병실, 병원 종류에 따른 예상 본인부담금 범위를 확인하세요. 입원 본인부담 20%, 식대 50%, 대학병원(상급종합병원) 병실별 본인부담과 2박 3일 입원료 일수 계산법을 공식 자료로 정리했습니다.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://hospital-fee-calc.pages.dev/hospitalization-cost-calculator">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <meta property="og:title" content="입원비 계산기 | MEDICost">
-    <meta property="og:description" content="입원비 예상 범위를 간편하게 확인하세요.">
+    <meta property="og:title" content="입원비 계산기 | 2박 3일·대학병원 입원비 정리">
+    <meta property="og:description" content="입원 본인부담 20%, 식대 50%, 대학병원 병실별 본인부담과 2박 3일 입원료 계산법을 확인하세요.">
     <meta property="og:url" content="https://hospital-fee-calc.pages.dev/hospitalization-cost-calculator">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary">
     <link rel="stylesheet" href="assets/css/seo-page.css">
     <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"WebPage","@id":"https://hospital-fee-calc.pages.dev/hospitalization-cost-calculator#webpage","name":"입원비 계산기","description":"입원일수, 병실 종류, 병원급, 보험 조건을 기준으로 입원비와 예상 본인부담금 범위를 확인하는 무료 계산기입니다.","url":"https://hospital-fee-calc.pages.dev/hospitalization-cost-calculator","inLanguage":"ko"}
+    {"@context":"https://schema.org","@type":"WebPage","@id":"https://hospital-fee-calc.pages.dev/hospitalization-cost-calculator#webpage","name":"입원비 계산기 · 2박 3일·대학병원 입원비 정리","description":"입원비 계산기로 입원일수, 병실, 병원 종류에 따른 예상 본인부담금 범위를 확인하세요. 입원 본인부담 20%, 식대 50%, 대학병원(상급종합병원) 병실별 본인부담과 2박 3일 입원료 일수 계산법을 공식 자료로 정리했습니다.","url":"https://hospital-fee-calc.pages.dev/hospitalization-cost-calculator","inLanguage":"ko","dateModified":"2026-12-01"}
     </script>
     <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"입원비는 어떤 항목에 따라 달라지나요?","acceptedAnswer":{"@type":"Answer","text":"입원일수, 병실 종류, 병원급, 진료·검사, 식대·비급여와 보험 적용에 따라 달라질 수 있습니다."}},{"@type":"Question","name":"입원비 계산 결과는 실제 청구금액인가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 공개 자료와 입력 조건을 바탕으로 한 참고용 예상 범위입니다."}}]}
+    {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"입원비는 어떤 항목에 따라 달라지나요?","acceptedAnswer":{"@type":"Answer","text":"입원일수, 병실 종류, 병원급, 진료·검사, 식대·비급여와 보험 적용에 따라 달라질 수 있습니다."}},{"@type":"Question","name":"2박 3일 입원하면 입원료는 며칠분인가요?","acceptedAnswer":{"@type":"Answer","text":"입원료는 정오부터 다음 날 정오까지를 1일로 셉니다. 예를 들어 오후 2시에 입원해 이틀 뒤 오전 10시에 퇴원하면 2일분입니다. 자정~새벽 6시 입원이나 저녁 6시~자정 퇴원은 입원료 50%가 더 붙을 수 있습니다."}},{"@type":"Question","name":"대학병원(상급종합병원)에 입원하면 본인부담이 더 높나요?","acceptedAnswer":{"@type":"Answer","text":"건강보험이 적용되는 입원 진료비 본인부담은 병원 종류와 관계없이 기본 20%이고 식대는 50%입니다. 다만 상급종합병원에서 2~4인실을 쓰면 입원료에 한해 30~50%를 냅니다."}},{"@type":"Question","name":"입원비 중 식대는 얼마나 내나요?","acceptedAnswer":{"@type":"Answer","text":"건강보험이 적용되는 입원 식대는 50%를 본인이 냅니다. 식대 금액은 병원과 식사 종류에 따라 다릅니다."}},{"@type":"Question","name":"입원비 계산 결과는 실제 청구금액인가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 공개 자료와 입력 조건을 바탕으로 한 참고용 예상 범위입니다."}}]}
     </script>
     <script src="assets/js/consent.js" defer></script>
 </head>
@@ -34,10 +34,58 @@
                 <h2>입원비에 영향을 주는 항목</h2>
                 <ul><li>입원 기간과 병실 종류</li><li>의료기관 종류와 진료·검사 항목</li><li>식대, 비급여 항목과 건강보험 적용 여부</li></ul>
 
+                <h2>입원 본인부담 기본 (2026년)</h2>
+                <ul>
+                    <li><strong>입원 진료비:</strong> 건강보험이 적용되는 입원 진료비는 병원 종류와 관계없이 <strong>20%</strong>를 본인이 냅니다. 대학병원(상급종합병원)도 6인실 이상 일반병실이면 같습니다.</li>
+                    <li><strong>식대:</strong> 입원 중 식대는 <strong>50%</strong>를 본인이 냅니다.</li>
+                    <li><strong>비급여:</strong> 건강보험이 적용되지 않는 항목은 병원이 정한 가격을 전액 냅니다.</li>
+                    <li><strong>장기 입원:</strong> 같은 병원 일반병실에 16일 이상 연속 입원하면 16일째부터 입원료 본인부담이 25%(5인실 이상 등)로, 31일째부터 30%로 올라갑니다(요양병원·정신병원 등 예외).</li>
+                </ul>
+                <p class="table-note">출처: 국민건강보험법 시행령 [별표 2] 제1호 가목, 제5호 (2026년 9월 15일 개정). 산정특례·영유아·저소득 등은 비율이 다릅니다.</p>
+
+                <h2>2박 3일 입원비 계산 방법</h2>
+                <p>입원료는 하루 단위로 계산하는데, <strong>하루는 정오(12시)부터 다음 날 정오까지</strong>입니다. 그래서 입원 기간이 몇 박인지보다 들어오고 나간 시각이 중요합니다.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th scope="col">입·퇴원 시각</th><th scope="col">입원료 계산</th></tr></thead>
+                        <tbody>
+                            <tr><td>0~6시에 입원</td><td>그 구간 입원료 50% 추가</td></tr>
+                            <tr><td>6~12시에 입원</td><td>정오 전까지는 입원료 없음</td></tr>
+                            <tr><td>12~18시에 퇴원</td><td>정오 이후 구간 입원료 없음</td></tr>
+                            <tr><td>18~24시에 퇴원</td><td>그 구간 입원료 50% 추가</td></tr>
+                            <tr><td>24시간 안에 입·퇴원</td><td>6시간 이상 머물렀을 때만 1일분</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="table-note">예시: 오후 2시에 입원해 이틀 뒤 오전 10시에 퇴원(2박 3일)하면 입원료는 2일분입니다. 위 규칙을 적용한 계산 예시이며, 실제 산정은 병원 청구 내역으로 확인하세요. 출처: 건강보험심사평가원 「건강보험요양급여비용」 2026년 3월판 제2부 제1장 기본진료료 산정지침 라.</p>
+                <p>2박 3일 입원비는 대략 <strong>(입원료 × 입원일수 + 검사·처치·약 등 급여 진료비) × 20% + 식대 × 50% + 비급여</strong>로 생각하면 됩니다. 수술이나 검사 내용에 따라 금액 차이가 큽니다.</p>
+
+                <h2>대학병원(상급종합병원) 입원비</h2>
+                <p>상급종합병원은 병실 인원에 따라 입원료와 본인부담률이 다릅니다. 아래는 하루 입원료의 기본 금액입니다.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th scope="col">병실</th><th scope="col">1일 입원료</th><th scope="col">본인부담률</th><th scope="col">1일 본인부담</th></tr></thead>
+                        <tbody>
+                            <tr><td>6인실 이상</td><td>약 84,760원</td><td>20%</td><td>약 16,950원</td></tr>
+                            <tr><td>5인실</td><td>약 110,180원</td><td>20%</td><td>약 22,040원</td></tr>
+                            <tr><td>4인실</td><td>약 135,610원</td><td>30%</td><td>약 40,680원</td></tr>
+                            <tr><td>3인실</td><td>약 162,730원</td><td>40%</td><td>약 65,090원</td></tr>
+                            <tr><td>2인실</td><td>약 216,980원</td><td>50%</td><td>약 108,490원</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="table-note">계산 근거: 건강보험심사평가원 「건강보험요양급여비용」 2026년 3월판 가-2 입원료 상급종합병원 상대가치점수(6인실 이상 1,011.42점 등) × 점수당 단가 83.8원. 간호 인력 등에 따른 가산·감산과 16일 이후 감산은 반영하지 않은 기본 금액입니다. 병실별 본인부담률은 국민건강보험법 시행령 [별표 2] 제1호 가목1) 단서(입원료에 한정). 1인실은 이 기준에 없어 병원마다 비용이 다르니 병원에 확인하세요. 종합병원·병원은 3인실 30%, 2인실 40%입니다.</p>
+
+                <h2>관련 안내</h2>
+                <ul><li><a href="/copay-rate-guide">병원 종류별 본인부담률</a> — 외래·입원 비율 정리</li><li><a href="/er-mri-cost">응급실 MRI 비용·실비</a> — 응급실에서 입원 전 받는 검사 비용</li><li><a href="/hospital-cost-calculator">병원비 계산기</a></li></ul>
+
                 <h2>계산 전에 확인할 점</h2>
                 <p>입원비는 입원일수, 병실, 진료 내용, 식대와 비급여 항목, 보험 자격에 따라 달라질 수 있습니다. 실제 입원 안내와 수납 금액을 우선 확인하세요.</p>
                 <h2 id="faq">자주 묻는 질문</h2>
                 <details><summary>입원비는 어떤 항목에 따라 달라지나요?</summary><p>입원일수, 병실 종류, 병원급, 진료·검사, 식대·비급여와 보험 적용에 따라 달라질 수 있습니다.</p></details>
+                <details><summary>2박 3일 입원하면 입원료는 며칠분인가요?</summary><p>입원료는 정오부터 다음 날 정오까지를 1일로 셉니다. 예를 들어 오후 2시에 입원해 이틀 뒤 오전 10시에 퇴원하면 2일분입니다. 자정~새벽 6시 입원이나 저녁 6시~자정 퇴원은 입원료 50%가 더 붙을 수 있습니다.</p></details>
+                <details><summary>대학병원(상급종합병원)에 입원하면 본인부담이 더 높나요?</summary><p>건강보험이 적용되는 입원 진료비 본인부담은 병원 종류와 관계없이 기본 20%이고 식대는 50%입니다. 다만 상급종합병원에서 2~4인실을 쓰면 입원료에 한해 30~50%를 냅니다.</p></details>
+                <details><summary>입원비 중 식대는 얼마나 내나요?</summary><p>건강보험이 적용되는 입원 식대는 50%를 본인이 냅니다. 식대 금액은 병원과 식사 종류에 따라 다릅니다.</p></details>
                 <details><summary>입원비 계산 결과는 실제 청구금액인가요?</summary><p>아닙니다. 공개 자료와 입력 조건을 바탕으로 한 참고용 예상 범위입니다.</p></details>
             </article>
         </main>

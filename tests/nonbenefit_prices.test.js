@@ -137,9 +137,9 @@ test('계산기 문구가 참고용·병원별 차이를 알린다', () => {
 const readPage = name => fs.readFileSync(path.join(ROOT, 'frontend', name), 'utf8');
 const wonText = n => n.toLocaleString('en-US') + '원';
 
-test('안내 페이지 지역표가 공식 데이터와 같다 (무릎 MRI·상복부 초음파·도수치료)', () => {
+test('안내 페이지 지역표가 공식 데이터와 같다 (자동 갱신 구역이 있는 모든 안내 페이지)', () => {
     const pagesLib = require(path.join(ROOT, 'scripts/update-nonbenefit-pages.js'));
-    for (const page of pagesLib.PAGES) {
+    for (const page of pagesLib.PAGES.filter(p => !p.factsOnly)) {
         const html = readPage(page.file).replace(/\r\n/g, '\n');
         for (const r of Object.values(prices.items[page.code].regions)) {
             const row = `<tr><td>${r.name}</td><td>${wonText(r.median)}</td><td>${wonText(r.min)}~${wonText(r.max)}</td>`;

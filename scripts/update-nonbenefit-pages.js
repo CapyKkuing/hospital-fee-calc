@@ -61,8 +61,33 @@ const PAGES = [
         facts: item => ({
             '전국 평균(본문 "1회 평균 약 11만 원")': (item.national || {}).avg
         })
-    }
+    },
+    // 2026-12-01 추가한 항목별 안내 페이지 (본문 숫자는 standardFacts 로 감시)
+    { file: 'shoulder-mri-cost.html', code: 'HE1150000', label: '견관절 MRI 일반', noteSuffix: ' 범위는 해당 지역 의료기관의 최저~최고 가격입니다.', facts: item => standardFacts(item) },
+    { file: 'lumbar-mri-cost.html', code: 'HE1110000', label: '요천추 MRI 일반', noteSuffix: ' 범위는 해당 지역 의료기관의 최저~최고 가격입니다.', facts: item => standardFacts(item) },
+    { file: 'cervical-mri-cost.html', code: 'HE1090000', label: '경추 MRI 일반', noteSuffix: ' 범위는 해당 지역 의료기관의 최저~최고 가격입니다.', facts: item => standardFacts(item) },
+    { file: 'brain-mri-cost.html', code: 'HE1010001', label: '뇌 MRI 일반', noteSuffix: ' 범위는 해당 지역 의료기관의 최저~최고 가격입니다.', facts: item => standardFacts(item) },
+    { file: 'brain-mri-cost.html', code: 'HE2010001', label: '뇌 MRI 조영제 주입 전·후', noteSuffix: ' 범위는 해당 지역 의료기관의 최저~최고 가격입니다.', facts: item => standardFacts(item) },
+    { file: 'hip-mri-cost.html', code: 'HE1180000', label: '고관절 MRI 일반', noteSuffix: ' 범위는 해당 지역 의료기관의 최저~최고 가격입니다.', facts: item => standardFacts(item) },
+    { file: 'ankle-mri-cost.html', code: 'HE1210000', label: '발목관절 MRI 일반', noteSuffix: ' 범위는 해당 지역 의료기관의 최저~최고 가격입니다.', facts: item => standardFacts(item) },
+    { file: 'heart-ultrasound-cost.html', code: 'EB4320000', label: '경흉부 심초음파 일반', noteSuffix: ' 예약 전 해당 병원에 확인하세요.', facts: item => standardFacts(item) },
+    { file: 'breast-ultrasound-cost.html', code: 'EB4210000', label: '유방·액와부 초음파 일반', noteSuffix: ' 예약 전 해당 병원에 확인하세요.', facts: item => standardFacts(item) },
+    // 지역표 자동 구역은 없고 본문 숫자만 있는 페이지
+    { file: 'er-mri-cost.html', code: 'HE1010001', factsOnly: true, facts: item => standardFacts(item) },
+    { file: 'er-mri-cost.html', code: 'HE2010001', factsOnly: true, facts: item => standardFacts(item) }
 ];
+
+/** 항목별 안내 페이지 본문·메타·FAQ 에 쓰는 숫자 */
+function standardFacts(item) {
+    return {
+        '서울 중간값': region(item, '11').median,
+        '전국 중간값': (item.national || {}).median,
+        '전국 최저값': (item.national || {}).min,
+        '전국 최고값': (item.national || {}).max,
+        '시도별 중간값 최저': otherMedians(item, null).min,
+        '시도별 중간값 최고': otherMedians(item, null).max
+    };
+}
 
 // script.js 예비값에 들어 있는 코드
 const FALLBACK_CODES = ['MX1220000', 'HE1200000', 'HE1150000'];
@@ -165,7 +190,7 @@ function updatePages({ oldDoc, newDoc, today, root = ROOT, write = true }) {
     const changedSlugs = [];
     for (const page of PAGES) {
         const before = load(page.file);
-        let after = replaceAutoBlock(before, page, newDoc);
+        let after = page.factsOnly ? before : replaceAutoBlock(before, page, newDoc);
         if (after !== before) {
             // 자동 구역 밖(FAQ·구조화 데이터)의 "…조회" 날짜도 새 조회일로 바꾼다.
             const oldDate = koreanDate(oldDoc.fetchedAt) + ' 조회';
@@ -181,7 +206,7 @@ function updatePages({ oldDoc, newDoc, today, root = ROOT, write = true }) {
         const diffs = Object.keys(newFacts)
             .filter(k => oldFacts[k] !== newFacts[k])
             .map(k => `${k} ${oldFacts[k] === undefined ? '없음' : won(oldFacts[k])} → ${newFacts[k] === undefined ? '없음' : won(newFacts[k])}`);
-        if (diffs.length) manualChecks.push(`frontend/${page.file} 본문·메타 설명·FAQ 문장 숫자 수동 갱신 필요: ${diffs.join(', ')}`);
+        if (diffs.length) manualChecks.push(`frontend/${page.file} (${page.code}) 본문·메타 설명·FAQ 문장 숫자 수동 갱신 필요: ${diffs.join(', ')}`);
     }
 
     if (changedSlugs.length) {
@@ -227,7 +252,7 @@ function updatePages({ oldDoc, newDoc, today, root = ROOT, write = true }) {
     if (oldDoc.source !== newDoc.source) {
         manualChecks.push('자료 출처 종류가 바뀜(' + oldDoc.source + ' → ' + newDoc.source + '): frontend/data-sources.html·index.html 출처 안내 문구 수동 확인 필요');
     }
-    return { changedFiles, manualChecks };
+    return { changedFiles: [...new Set(changedFiles)], manualChecks };
 }
 
 module.exports = { PAGES, FALLBACK_CODES, renderPriceBlock, replaceAutoBlock, updatePages, koreanDate, sourceDescription };

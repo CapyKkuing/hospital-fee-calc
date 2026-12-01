@@ -197,7 +197,7 @@ function sampleItems() {
         fs.mkdirSync(path.dirname(to), { recursive: true });
         fs.copyFileSync(path.join(ROOT, 'frontend', rel), to);
     };
-    ['knee-mri-cost.html', 'abdominal-ultrasound-cost.html', 'manual-therapy-cost.html', 'sitemap.xml', 'disclaimer.html', 'assets/js/script.js'].forEach(copy);
+    [...new Set(pages.PAGES.map(p => p.file)), 'sitemap.xml', 'disclaimer.html', 'assets/js/script.js'].forEach(copy);
     const newItems = { ...currentDoc.items, ...sampleItems() };
     const newDoc = lib.buildPricesDocument({ items: newItems, fetchedAt: '2026-12-01', source: lib.API_SOURCE, sourceUrl: 'x', notes: [] });
     const read = rel => fs.readFileSync(path.join(tmp, 'frontend', rel), 'utf8');
