@@ -493,6 +493,7 @@ svg { display: block; }
 .search-result-item.is-added { background: var(--surface-accent) !important; box-shadow: inset 0 0 0 1px var(--status-success); }
 .search-result-name { display: block; font-weight: 800; }
 .search-result-keywords, .search-result-meta { display: block; color: var(--text-secondary); font-size: 0.75rem; }
+.search-result-plain { display: block; margin: 0.125rem 0; color: var(--text-primary); font-size: 0.8125rem; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
 .search-result-price { font-family: "Outfit", sans-serif; font-weight: 800; white-space: nowrap; }
 .empty-search-results, .empty-list-text, .empty-row { padding: var(--space-5); color: var(--text-secondary); text-align: center; font-size: 0.875rem; }
 
@@ -775,6 +776,9 @@ html:has(.choice-dialog[open]), body:has(.choice-dialog[open]) { overflow: hidde
     .result-action-link { padding-inline: var(--space-1); font-size: 0.75rem; }
     .cost-range-primary { flex-direction: column; }
     .main-value { font-size: 2.25rem; }
+    /* 좁은 화면: 이름·쉬운 말·분류는 가로 전체, 금액·급여·추가 단추는 아래 줄 (검색 결과·직접 선택 목록 공통) */
+    .search-result-item { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+    .search-result-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {

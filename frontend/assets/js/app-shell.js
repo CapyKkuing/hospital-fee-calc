@@ -5,6 +5,7 @@
         'assets/js/fee_schedule_items.js',
         'assets/js/medical-estimator.js',
         'assets/js/search-telemetry.js',
+        'assets/js/plain_labels.js',
         'assets/js/script.js'
     ]);
     const DEFERRED_CALCULATOR_SCRIPTS = Object.freeze([

@@ -37,6 +37,24 @@
 - [x] 전체 테스트(브라우저 테스트는 기존 /%를/ 실패만), PC·375px 화면 확인
 - [ ] 오케스트레이터 검수 후 커밋·배포 (사용자 승인 필요)
 
+## 현재 작업: 2026-12-07 주간 무결과 검색어 정리
+
+절차서: `docs/weekly-unmatched-routine.md`. 상세 기록: `docs/TASK_HISTORY.md` 2026-12-07 항목.
+
+- [x] pending 8건 분류: 제외 6(`항생제`·`항생`·`식중독`·`주시`·`말초정`·`말초정맥용`), 질문 2(`말초정맥`, `pcr`)
+- [x] SQL·테스트 작성, 전체 테스트 통과, 백업 → 미리 실행 → 운영 D1 반영(제외 6건 rejected)
+- [x] 사용자 답변(2026-12-07 '제외')대로 `말초정맥` 제외 반영: 같은 SQL에 UPDATE 추가·테스트 보강 → 백업 `2026-12-07b` → 로컬 사본 미리 실행 → 운영 D1 적용. approved 29, rejected 32, pending 1
+- [ ] `pcr`: 사용자 답변 없음, pending 유지
+
+## 현재 작업: 2026-12-07 검색 결과 쉬운 말 설명 (로컬만·커밋 안 함)
+
+- [x] 주사 49·마취 29개 쉬운 말 지도 `frontend/assets/js/plain_labels.js` (채움 68, 확신 없는 10개 비움). 표: 노트 폴더 `plain-labels-78.md`
+- [x] `getMedicalItemDatabase()`에서 합치기(검색 별칭과 같은 방식), 실제 실행되는 마지막 `eofRenderItemResults`·`renderHierarchicalItemsList`에 쉬운 말 줄 추가, 계산기 스크립트 목록에 지도 파일 추가, CSS 한 줄
+- [x] 검색 연결: 링거·링거주사·수액주사·정맥주사·근육주사·피하주사만 연결(혈관주사·엉덩이주사·수면마취는 안 함). 기존 결과 순서 유지 확인
+- [x] 테스트 `tests/plain_labels.test.js` 추가, 전체 테스트(브라우저는 기존 /%를/ 실패만), PC·375px 화면, 스크린샷 3장(`Desktop/Claude/output/medicost-plain-labels`)
+- [ ] 오케스트레이터 검수 후 커밋·배포 (사용자 승인 필요)
+- [ ] commit (사용자 승인 필요): `TASKS.md`, `docs/TASK_HISTORY.md`, `database/search-aliases-2026-12-07.sql`, `tests/unmatched_search_aliases.test.js`
+
 ## 이전 작업: 2026-11-16 주간 무결과 검색어 정리
 
 절차서: `docs/weekly-unmatched-routine.md`. 상세 기록: `docs/TASK_HISTORY.md` 2026-11-16 항목.

@@ -100,6 +100,7 @@ test('Given calculator assets, when requested, then first-step data loads before
         'assets/js/fee_schedule_items.js',
         'assets/js/medical-estimator.js',
         'assets/js/search-telemetry.js',
+        'assets/js/plain_labels.js',
         'assets/js/script.js'
     ]);
     assert.deepStrictEqual(shell.DEFERRED_CALCULATOR_SCRIPTS, [

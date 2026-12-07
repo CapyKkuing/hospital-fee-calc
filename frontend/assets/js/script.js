@@ -303,11 +303,28 @@ function getMedicalItemDatabase() {
     HIRA_DATABASE.concat(publicFeeItems).forEach(item => itemsByCode.set(item.code, item));
     medicalItemsOverlay.forEach(item => itemsByCode.set(item.code, item));
     return Array.from(itemsByCode.values()).map(function(item) {
+        const plain = getPlainLabelEntry(item.code);
         const aliases = (approvedSearchAliases.get(item.code) || [])
-            .concat(NATURAL_DELIVERY_SEARCH_ALIASES.get(item.code) || []);
-        if (!aliases.length) return item;
-        return { ...item, keywords: Array.from(new Set([...(item.keywords || []), ...aliases])) };
+            .concat(NATURAL_DELIVERY_SEARCH_ALIASES.get(item.code) || [])
+            .concat(plain && Array.isArray(plain.search) ? plain.search : []);
+        if (!aliases.length && !plain) return item;
+        const merged = { ...item };
+        if (aliases.length) merged.keywords = Array.from(new Set([...(item.keywords || []), ...aliases]));
+        if (plain && plain.plain) merged.plainLabel = plain.plain;
+        return merged;
     });
+}
+
+// 공식 이름 아래에 붙이는 쉬운 말 (frontend/assets/js/plain_labels.js). 없으면 null.
+function getPlainLabelEntry(code) {
+    const data = (typeof window !== 'undefined' && window.MEDICOST_PLAIN_LABELS) || null;
+    const entry = data && data.items ? data.items[code] : null;
+    return entry && typeof entry.plain === 'string' && entry.plain ? entry : null;
+}
+
+function renderPlainLabelLine(item) {
+    const text = item && (item.plainLabel || (getPlainLabelEntry(item.code) || {}).plain);
+    return text ? `<span class="search-result-plain">${escapeHtml(text)}</span>` : '';
 }
 
 function resolveProviderPrice(item) {
@@ -5372,6 +5389,7 @@ function eofRenderItemResults(query, targetGroup, items) {
         btn.innerHTML = `
             <div class="search-result-info">
                 <span class="search-result-name"><span class="badge badge-benefit" style="padding:0.15rem 0.35rem;font-size:0.68rem;margin-right:0.4rem;">${safeGroup}</span>${safeName}</span>
+                ${renderPlainLabelLine(item)}
                 <span class="search-result-keywords">${safeSub}${detail ? ` / ${safeDetail}` : ''}${code ? ` / ${escapeHtml(EOF2_TEXT.code)} ${safeCode}` : ''}${estimateMeta}</span>
             </div>
             <div class="search-result-meta"><span class="search-result-price">${safePrice}</span><span class="badge ${benefitClass}" style="font-size:0.65rem;">${safeBenefitLabel}</span><span class="btn-result-add">${escapeHtml(EOF2_TEXT.add)}</span></div>
@@ -5498,6 +5516,7 @@ function renderHierarchicalItemsList(mainVal, subVal, detailVal = 'all') {
         btn.innerHTML = `
             <div class="search-result-info">
                 <span class="search-result-name"><span class="badge badge-benefit" style="padding:0.15rem 0.35rem;font-size:0.68rem;margin-right:0.4rem;">${safeBenefitLabel}</span>${safeName}</span>
+                ${renderPlainLabelLine(item)}
                 <span class="search-result-keywords">${code ? `${escapeHtml(EOF2_TEXT.code)} ${safeCode}` : ''}</span>
             </div>
             <div class="search-result-meta"><span class="search-result-price">${escapeHtml(formatNumber(getSearchListPrice(item)))}${escapeHtml(EOF2_TEXT.won)}</span><span class="btn-result-add">${escapeHtml(EOF2_TEXT.add)}</span></div>
