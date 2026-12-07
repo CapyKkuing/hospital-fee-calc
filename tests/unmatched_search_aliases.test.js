@@ -286,4 +286,33 @@ assert.strictEqual(nov16Db.prepare('SELECT COUNT(*) AS n FROM search_candidates'
 assert.strictEqual(nov16Db.prepare("SELECT COUNT(*) AS n FROM search_candidates WHERE status = 'approved'").get().n, 0, '이번 회차는 승인(A)이 없어야 합니다.');
 assert(!/DELETE\s+FROM|DROP\s|ALTER\s|INSERT\s+INTO/i.test(nov16Sql.replace(/^--.*$/gm, '')), '11-16 SQL은 DELETE·DROP·ALTER·INSERT를 쓰면 안 됩니다.');
 
+// 2026-12-07: 약품 분류명·진단명·단어 조각 6건 제외. 말초정맥은 질문(C) 후 사용자 답변('제외')대로 제외, pcr 은 답이 없어 pending 그대로 둔다.
+const dec07Sql = fs.readFileSync(path.join(root, 'database', 'search-aliases-2026-12-07.sql'), 'utf8');
+const dec07Rejected = ['항생제', '항생', '식중독', '주시', '말초정', '말초정맥용', '말초정맥'];
+const dec07Kept = ['pcr'];
+const dec07Db = new DatabaseSync(':memory:');
+dec07Db.exec(schemaSql);
+const dec07Insert = dec07Db.prepare(
+    "INSERT INTO search_candidates (query, normalized_query, item_id, item_name, status) VALUES (?, ?, NULL, ?, 'pending')"
+);
+for (const query of [...dec07Rejected, ...dec07Kept]) dec07Insert.run(query, query, query);
+// 이미 승인된 행은 이번 SQL이 건드리면 안 된다.
+dec07Db.exec(`INSERT INTO search_candidates (query, normalized_query, item_id, item_name, item_category, status)
+  VALUES ('중심정맥', '중심정맥', 'PR_TR09', '중심정맥관 삽입술 (PICC)', 'procedure', 'approved')`);
+dec07Db.exec(dec07Sql);
+dec07Db.exec(dec07Sql);
+const dec07Row = (query) => ({ ...dec07Db.prepare(
+    'SELECT status, item_id FROM search_candidates WHERE normalized_query = ?'
+).get(query) });
+for (const query of dec07Rejected) {
+    assert.deepStrictEqual(dec07Row(query), { status: 'rejected', item_id: null }, `${query}는 rejected 여야 합니다.`);
+}
+for (const query of dec07Kept) {
+    assert.deepStrictEqual(dec07Row(query), { status: 'pending', item_id: null }, `${query}는 질문(C)이라 pending 그대로여야 합니다.`);
+}
+assert.deepStrictEqual(dec07Row('중심정맥'), { status: 'approved', item_id: 'PR_TR09' }, '기존 승인 행은 바뀌면 안 됩니다.');
+assert.strictEqual(dec07Db.prepare('SELECT COUNT(*) AS n FROM search_candidates').get().n, 9, '12-07 SQL은 행을 추가하면 안 됩니다.');
+assert.strictEqual(dec07Db.prepare('SELECT COUNT(*) AS n FROM medical_items').get().n, 0, '12-07 SQL은 medical_items 를 건드리면 안 됩니다.');
+assert(!/DELETE\s+FROM|DROP\s|ALTER\s|INSERT\s+INTO/i.test(dec07Sql.replace(/^--.*$/gm, '')), '12-07 SQL은 DELETE·DROP·ALTER·INSERT를 쓰면 안 됩니다.');
+
 console.log('PASS: 무결과 검색어 공식 수가·가산형 별칭·보류 경계');
