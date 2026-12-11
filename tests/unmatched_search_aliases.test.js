@@ -315,4 +315,50 @@ assert.strictEqual(dec07Db.prepare('SELECT COUNT(*) AS n FROM search_candidates'
 assert.strictEqual(dec07Db.prepare('SELECT COUNT(*) AS n FROM medical_items').get().n, 0, '12-07 SQL은 medical_items 를 건드리면 안 됩니다.');
 assert(!/DELETE\s+FROM|DROP\s|ALTER\s|INSERT\s+INTO/i.test(dec07Sql.replace(/^--.*$/gm, '')), '12-07 SQL은 DELETE·DROP·ALTER·INSERT를 쓰면 안 됩니다.');
 
+// 2026-12-11: 사용자 답변 반영. 말초정맥(12-07 제외 상태)은 KK059·KK051~KK053 네 코드에 연결하고 KK020 은 연결하지 않는다. pcr 은 제외.
+const dec11Sql = fs.readFileSync(path.join(root, 'database', 'search-aliases-2026-12-11.sql'), 'utf8');
+const dec11Expected = {
+    FEE_KK051: ['정맥내점적주사-100ml미만[1병또는포장단위당]', 2170, 1900],
+    FEE_KK052: ['정맥내점적주사-100ml∼500ml[1병또는포장단위당]', 3750, 3280],
+    FEE_KK053: ['정맥내점적주사-501ml∼1000ml[1병또는포장단위당]', 4560, 4000],
+    FEE_KK059: ['정맥내유치침', 520, 450]
+};
+const dec11Db = new DatabaseSync(':memory:');
+dec11Db.exec(schemaSql);
+// 운영 D1 의 실제 상태(2026-12-11 조회)와 같게 준비한다.
+dec11Db.exec(`
+  INSERT INTO search_candidates (query, normalized_query, item_id, item_name, item_category, status)
+  VALUES ('주사치료', '주사치료', 'FEE_KK020', '정맥내일시주사[1일당]', 'procedure', 'approved'),
+         ('pcr', 'pcr', NULL, 'pcr', NULL, 'pending'),
+         ('말초정', '말초정', NULL, '말초정', NULL, 'rejected'),
+         ('말초정맥', '말초정맥', NULL, '말초정맥', NULL, 'rejected'),
+         ('말초정맥용', '말초정맥용', NULL, '말초정맥용', NULL, 'rejected');
+`);
+dec11Db.exec(dec11Sql);
+dec11Db.exec(dec11Sql);
+const dec11Rows = (query) => dec11Db.prepare(
+    'SELECT item_id, item_name, item_category, status FROM search_candidates WHERE normalized_query = ? ORDER BY item_id'
+).all(query).map((row) => ({ ...row }));
+assert.deepStrictEqual(
+    dec11Rows('말초정맥'),
+    Object.keys(dec11Expected).map((code) => ({ item_id: code, item_name: dec11Expected[code][0], item_category: 'procedure', status: 'approved' })),
+    '말초정맥은 KK051·KK052·KK053·KK059 승인 행만 있어야 하고(KK020 없음, rejected 행 없음) 재실행해도 중복되면 안 됩니다.'
+);
+for (const [code, [name, clinicPrice, hospitalPrice]] of Object.entries(dec11Expected)) {
+    const item = publicItems.get(code);
+    assert(item, `공개 수가표에 ${code}가 있어야 합니다.`);
+    assert.strictEqual(item.name, name, `${code} 공식 명칭이 일치해야 합니다.`);
+    assert.strictEqual(item.category, 'procedure', `${code} 분류가 일치해야 합니다.`);
+    assert.strictEqual(item.clinicPrice, clinicPrice, `${code} 의원 가격이 일치해야 합니다.`);
+    assert.strictEqual(item.hospitalPrice, hospitalPrice, `${code} 병원 가격이 일치해야 합니다.`);
+    assert.strictEqual(item.isBenefit, true, `${code}는 급여 항목이어야 합니다.`);
+}
+assert.deepStrictEqual(dec11Rows('pcr'), [{ item_id: null, item_name: 'pcr', item_category: null, status: 'rejected' }], 'pcr 은 사용자 답변대로 rejected 여야 합니다.');
+assert.deepStrictEqual(dec11Rows('주사치료'), [{ item_id: 'FEE_KK020', item_name: '정맥내일시주사[1일당]', item_category: 'procedure', status: 'approved' }], '기존 승인 행은 바뀌면 안 됩니다.');
+assert.deepStrictEqual(dec11Rows('말초정'), [{ item_id: null, item_name: '말초정', item_category: null, status: 'rejected' }], '말초정은 제외 그대로여야 합니다.');
+assert.deepStrictEqual(dec11Rows('말초정맥용'), [{ item_id: null, item_name: '말초정맥용', item_category: null, status: 'rejected' }], '말초정맥용은 제외 그대로여야 합니다.');
+assert.strictEqual(dec11Db.prepare('SELECT COUNT(*) AS n FROM search_candidates').get().n, 8, '12-11 SQL은 말초정맥 승인 행 3개만 추가해야 합니다.');
+assert.strictEqual(dec11Db.prepare('SELECT COUNT(*) AS n FROM medical_items').get().n, 0, '12-11 SQL은 medical_items 를 건드리면 안 됩니다.');
+assert(!/DELETE\s+FROM|DROP\s|ALTER\s|INSERT\s+INTO\s+medical_items|FEE_KK020/i.test(dec11Sql.replace(/^--.*$/gm, '')), '12-11 SQL은 DELETE·DROP·ALTER·medical_items 입력·KK020 연결을 쓰면 안 됩니다.');
+
 console.log('PASS: 무결과 검색어 공식 수가·가산형 별칭·보류 경계');

@@ -44,7 +44,8 @@
 - [x] pending 8건 분류: 제외 6(`항생제`·`항생`·`식중독`·`주시`·`말초정`·`말초정맥용`), 질문 2(`말초정맥`, `pcr`)
 - [x] SQL·테스트 작성, 전체 테스트 통과, 백업 → 미리 실행 → 운영 D1 반영(제외 6건 rejected)
 - [x] 사용자 답변(2026-12-07 '제외')대로 `말초정맥` 제외 반영: 같은 SQL에 UPDATE 추가·테스트 보강 → 백업 `2026-12-07b` → 로컬 사본 미리 실행 → 운영 D1 적용. approved 29, rejected 32, pending 1
-- [ ] `pcr`: 사용자 답변 없음, pending 유지
+- [x] 사용자 답변(2026-12-11) 반영: `말초정맥`은 12-07 제외를 바꿔 FEE_KK059 정맥내유치침 + FEE_KK051·KK052·KK053 정맥내점적주사에 연결(KK020 은 연결 안 함), `pcr` 제외. 새 SQL `database/search-aliases-2026-12-11.sql`·테스트 추가 → 백업 `2026-12-11` → 로컬 사본 미리 실행 → 운영 D1 적용(changes 5). approved 33, rejected 32, pending 0. `/api/search-aliases`에 말초정맥 4건 확인
+- [ ] commit (사용자 승인 필요, 12-11 분): `TASKS.md`, `docs/TASK_HISTORY.md`, `database/search-aliases-2026-12-11.sql`, `tests/unmatched_search_aliases.test.js`
 
 ## 현재 작업: 2026-12-07 검색 결과 쉬운 말 설명 (로컬만·커밋 안 함)
 
@@ -53,7 +54,7 @@
 - [x] 검색 연결: 링거·링거주사·수액주사·정맥주사·근육주사·피하주사만 연결(혈관주사·엉덩이주사·수면마취는 안 함). 기존 결과 순서 유지 확인
 - [x] 테스트 `tests/plain_labels.test.js` 추가, 전체 테스트(브라우저는 기존 /%를/ 실패만), PC·375px 화면, 스크린샷 3장(`Desktop/Claude/output/medicost-plain-labels`)
 - [ ] 오케스트레이터 검수 후 커밋·배포 (사용자 승인 필요)
-- [ ] commit (사용자 승인 필요): `TASKS.md`, `docs/TASK_HISTORY.md`, `database/search-aliases-2026-12-07.sql`, `tests/unmatched_search_aliases.test.js`
+- [x] commit: 12-07 분 4개 파일은 45c75445·c1d98b47 로 이미 저장·푸시됨(2026-12-11 확인)
 
 ## 이전 작업: 2026-11-16 주간 무결과 검색어 정리
 
