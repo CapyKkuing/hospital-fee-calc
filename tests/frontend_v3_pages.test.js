@@ -24,6 +24,13 @@ const seoPages = [
     ['brain-mri-cost.html', 'brain-mri-cost', '뇌 MRI'],
     ['heart-ultrasound-cost.html', 'heart-ultrasound-cost', '심장 초음파'],
     ['breast-ultrasound-cost.html', 'breast-ultrasound-cost', '유방 초음파'],
+    ['pelvic-ultrasound-cost.html', 'pelvic-ultrasound-cost', '자궁 초음파'],
+    ['thyroid-ultrasound-cost.html', 'thyroid-ultrasound-cost', '갑상선 초음파'],
+    ['pulmonary-function-test-cost.html', 'pulmonary-function-test-cost', '폐기능검사'],
+    ['brain-ct-cost.html', 'brain-ct-cost', '뇌 CT'],
+    ['chest-ct-cost.html', 'chest-ct-cost', '흉부 CT'],
+    ['abdominal-ct-cost.html', 'abdominal-ct-cost', '복부 CT'],
+    ['spine-ct-cost.html', 'spine-ct-cost', '척추 CT'],
     ['sedation-endoscopy-cost.html', 'sedation-endoscopy-cost', '수면내시경'],
     ['copay-rate-guide.html', 'copay-rate-guide', '본인부담률']
 ];
