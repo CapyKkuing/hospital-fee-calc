@@ -16,7 +16,7 @@
 - 무결과 검색어 8개 중 공식 급여 코드가 확인된 것만 운영 검색에 연결했다 (간섬유화·섬유화 → FEE_D1980, 주사치료 → FEE_KK010·KK020·KK090).
 - 보류: 복부섬유·섬유(비급여), 자가골수(비급여), 혈답(오타 판단 불가), 안면마비(질환명).
 - 운영 D1 반영(백업 후), PR #17로 `main` 병합. 화면 검색 확인은 통계 동의가 필요해 검증 못함.
-- 백업·되돌리기: `C:\Users\giro0\Desktop\Claude\backup\2026-10-16-medicost-search-candidates\README.md`.
+- 백업·되돌리기: `C:\Users\giro0\Desktop\AI-Workspace-PC\Claude\backup\2026-10-16-medicost-search-candidates\README.md`.
 
 ## 무결과 검색어 공식 수가 매핑·운영 반영 (2026-09-12)
 
@@ -137,7 +137,7 @@
 
 - pending 2건. 사용자 답변(2026-11-11)대로 반영: `요소검사` → FEE_D2300 요소질소 + FEE_D5896 요소호흡검사 승인, `방사선촬영` → 부위 미특정으로 제외.
 - SQL: `database/search-aliases-2026-11-11.sql`, 테스트 추가(`tests/unmatched_search_aliases.test.js`), 전체 테스트 통과.
-- 백업 `C:/Users/giro0/Desktop/Claude/backup/2026-11-11-search-analytics-db.sql` → 로컬 사본 미리 실행(재실행 중복 없음) → 운영 적용.
+- 백업 `C:/Users/giro0/Desktop/AI-Workspace-PC/Claude/backup/2026-11-11-search-analytics-db.sql` → 로컬 사본 미리 실행(재실행 중복 없음) → 운영 적용.
 - 적용 후: approved 29, rejected 23, pending 0. `/api/search-aliases`에 요소검사 2건 확인, 운영 수가표에 두 코드 존재 확인. 화면 검색창은 통계 동의가 필요해 직접 검색은 검증 못함.
 - commit 안 함(승인 대기).
 
@@ -145,10 +145,10 @@
 
 - pending 2건. `해열제` → 약품 분류명이라 제외(rejected). `두통 수액` → 정맥내점적주사 급여 코드가 용량별 3개(FEE_KK051·KK052·KK053)이고 비급여 영양수액일 수도 있어 질문(C)으로 pending 유지.
 - SQL: `database/search-aliases-2026-11-16.sql`(해열제 제외 UPDATE 1건), 테스트 추가(`tests/unmatched_search_aliases.test.js`), 전체 테스트 통과.
-- 백업 `C:/Users/giro0/Desktop/Claude/backup/2026-11-16-search-analytics-db.sql` → 임시 로컬 사본 미리 실행(2회, 결과 동일) → 운영 적용.
+- 백업 `C:/Users/giro0/Desktop/AI-Workspace-PC/Claude/backup/2026-11-16-search-analytics-db.sql` → 임시 로컬 사본 미리 실행(2회, 결과 동일) → 운영 적용.
 - 적용 후: approved 29, rejected 24, pending 1(두통 수액). `/api/search-aliases`는 적용 전후 동일(새 별칭 없음).
 - 11-11 회차 파일은 커밋 a9bef352 로 저장됨. 이번 회차는 commit 안 함(승인 대기).
-- 사용자 답변(2026-11-16) '제외' → `두통 수액`도 rejected. 같은 SQL 파일에 추가, 테스트 통과, 백업 `C:/Users/giro0/Desktop/Claude/backup/2026-11-16b-search-analytics-db.sql` → 미리 실행 → 운영 적용. 최종: approved 29, rejected 25, pending 0. `/api/search-aliases` 변동 없음.
+- 사용자 답변(2026-11-16) '제외' → `두통 수액`도 rejected. 같은 SQL 파일에 추가, 테스트 통과, 백업 `C:/Users/giro0/Desktop/AI-Workspace-PC/Claude/backup/2026-11-16b-search-analytics-db.sql` → 미리 실행 → 운영 적용. 최종: approved 29, rejected 25, pending 0. `/api/search-aliases` 변동 없음.
 
 ## 2026-12-07 주간 무결과 검색어 정리 (12-06 수집분)
 
@@ -157,9 +157,9 @@
 - 질문 1건(pending 유지): `말초정맥` → 후보 FEE_KK020 정맥내일시주사[1일당], FEE_KK059 정맥내유치침, FEE_KK051~KK053 정맥내점적주사. 하나로 정할 수 없어 사용자 답변 대기.
 - 질문 1건(pending 유지): `pcr` → 정적 수가표(2026-05-01 고시)와 운영 `medical_items` 어디에도 PCR(핵산증폭) 검사 항목이 없음. 어떤 PCR 검사인지도 알 수 없어 코드 미정, 사용자 답변 대기.
 - SQL: `database/search-aliases-2026-12-07.sql`(제외 UPDATE 1건), 테스트 추가(`tests/unmatched_search_aliases.test.js`), 전체 테스트 통과.
-- 백업 `C:/Users/giro0/Desktop/Claude/backup/2026-12-07-search-analytics-db.sql` → 임시 로컬 사본 미리 실행(2회, 결과 동일) → 운영 적용(changes 6).
+- 백업 `C:/Users/giro0/Desktop/AI-Workspace-PC/Claude/backup/2026-12-07-search-analytics-db.sql` → 임시 로컬 사본 미리 실행(2회, 결과 동일) → 운영 적용(changes 6).
 - 적용 후: approved 29, rejected 31, pending 2(말초정맥, pcr). `/api/search-aliases`에 새 별칭 없음(예상대로).
 - 참고: `디스크`가 12-06에 무결과 검색으로 1회 기록됨. 별칭은 `/api/search-aliases`에 있음(FEE_HA456). 원인 미확인, 수정 안 함.
 - commit 안 함(승인 대기).
-- 사용자 답변(2026-12-07) '제외' → `말초정맥`도 rejected. 같은 SQL 파일에 제외 UPDATE 추가(재실행 안전), 테스트 보강, 백업 `C:/Users/giro0/Desktop/Claude/backup/2026-12-07b-search-analytics-db.sql` → 임시 로컬 사본 미리 실행(29/32/1) → 운영 적용(changes 1). 최종: approved 29, rejected 32, pending 1(`pcr`, 답 없음). `/api/search-aliases` 변동 없음(전후 응답 동일).
-- 사용자 답변(2026-12-11)으로 위 '제외' 결정 변경: `말초정맥` → ② FEE_KK059 정맥내유치침 + ③ FEE_KK051·KK052·KK053 정맥내점적주사에 연결(① FEE_KK020 은 연결 안 함). `pcr` → 제외. 12-07 SQL은 이미 커밋·적용돼 새 파일 `database/search-aliases-2026-12-11.sql`로 작성(기존 rejected 행 id 57 을 KK059 승인으로 UPDATE + 승인 행 3개 INSERT + pcr 제외 UPDATE, 재실행 안전). 테스트 추가, 전체 테스트 통과. 백업 `C:/Users/giro0/Desktop/Claude/backup/2026-12-11-search-analytics-db.sql` → 임시 로컬 사본 미리 실행(2회, 33/32/0, 65행) → 운영 적용(changes 5). 최종: approved 33, rejected 32, pending 0. `/api/search-aliases`에 말초정맥 → KK059·KK051·KK052·KK053 4건 확인(KK020 없음). medical_items 변동 없음(415). 12-07 분 파일은 45c75445·c1d98b47 로 이미 커밋·푸시돼 있었음. 12-11 분은 commit 안 함(승인 대기).
+- 사용자 답변(2026-12-07) '제외' → `말초정맥`도 rejected. 같은 SQL 파일에 제외 UPDATE 추가(재실행 안전), 테스트 보강, 백업 `C:/Users/giro0/Desktop/AI-Workspace-PC/Claude/backup/2026-12-07b-search-analytics-db.sql` → 임시 로컬 사본 미리 실행(29/32/1) → 운영 적용(changes 1). 최종: approved 29, rejected 32, pending 1(`pcr`, 답 없음). `/api/search-aliases` 변동 없음(전후 응답 동일).
+- 사용자 답변(2026-12-11)으로 위 '제외' 결정 변경: `말초정맥` → ② FEE_KK059 정맥내유치침 + ③ FEE_KK051·KK052·KK053 정맥내점적주사에 연결(① FEE_KK020 은 연결 안 함). `pcr` → 제외. 12-07 SQL은 이미 커밋·적용돼 새 파일 `database/search-aliases-2026-12-11.sql`로 작성(기존 rejected 행 id 57 을 KK059 승인으로 UPDATE + 승인 행 3개 INSERT + pcr 제외 UPDATE, 재실행 안전). 테스트 추가, 전체 테스트 통과. 백업 `C:/Users/giro0/Desktop/AI-Workspace-PC/Claude/backup/2026-12-11-search-analytics-db.sql` → 임시 로컬 사본 미리 실행(2회, 33/32/0, 65행) → 운영 적용(changes 5). 최종: approved 33, rejected 32, pending 0. `/api/search-aliases`에 말초정맥 → KK059·KK051·KK052·KK053 4건 확인(KK020 없음). medical_items 변동 없음(415). 12-07 분 파일은 45c75445·c1d98b47 로 이미 커밋·푸시돼 있었음. 12-11 분은 commit 안 함(승인 대기).

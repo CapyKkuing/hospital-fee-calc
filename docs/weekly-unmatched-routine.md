@@ -48,7 +48,7 @@ npx wrangler d1 execute search-analytics-db --remote --json --command "SELECT co
 ## 4. 백업 → 미리 실행 → 적용
 
 ```bash
-npx wrangler d1 export search-analytics-db --remote --output=C:/Users/giro0/Desktop/Claude/backup/<날짜>-search-analytics-db.sql
+npx wrangler d1 export search-analytics-db --remote --output=C:/Users/giro0/Desktop/AI-Workspace-PC/Claude/backup/<날짜>-search-analytics-db.sql
 ```
 
 로컬 사본에서 미리 실행(운영 영향 없음). 백업 파일을 로컬 D1에 넣은 뒤 같은 SQL을 실행한다:
